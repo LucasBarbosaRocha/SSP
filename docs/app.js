@@ -687,7 +687,7 @@
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
 
   var params = new URLSearchParams(location.search);
-  var startLang = params.get('lang') === 'pt' || (!params.get('lang') && /^pt/i.test(navigator.language || '')) ? 'pt' : 'en';
+  var startLang = params.get('lang') === 'pt' ? 'pt' : 'en'; // English unless ?lang=pt
   applyLang(startLang);
   loadPreset(0);
   $('preset').value = '0';
