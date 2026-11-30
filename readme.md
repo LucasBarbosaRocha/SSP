@@ -114,7 +114,7 @@ mpirun -np 3 -hostfile hostf ./khammingDiference2H2-P conjunto1 conjunto2 k
 
 ## Autores/Colaboradores
 
-* Lucas Barbosa Rocha
+* Lucas Barbosa Carinhanha Rocha
 * Francisco Eloi Soares de Araujo
 * Said Sadique Adi
 * Marco Aurelio Stefanes
