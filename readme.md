@@ -2,6 +2,15 @@
 
 # Problema da Seleção das Subcadeias Específicas - SSP (Specific Substring Problem)
 
+## Simulador interativo
+
+Uma página que executa o algoritmo exato passo a passo no navegador: compara cada posição de `s` com as sequências de B, monta o vetor `r` e lista as subcadeias específicas.
+
+* English: https://lucasbarbosarocha.github.io/SSP/?lang=en
+* Português: https://lucasbarbosarocha.github.io/SSP/?lang=pt
+
+O código da página está em `docs/` e é publicado pelo GitHub Pages. Não é o programa original rodando: é uma versão em JavaScript do mesmo algoritmo, conferida contra a implementação deste repositório.
+
 ## Definições
 
 Distância de **Hamming**: O menor número de substituições para transformar uma *string* em outra.
