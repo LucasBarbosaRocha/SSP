@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSP · Specific Substring Problem</title>
+  <meta name="description" content="Interactive walkthrough of the exact algorithm for the Specific Substring Problem with Hamming distance, from the master's thesis of Lucas B. C. Rocha.">
+  <meta property="og:title" content="SSP · Specific Substring Problem">
+  <meta property="og:description" content="Watch the exact algorithm compare every position of s against set B and find the shortest substrings with at least k differences.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='8' rx='2' fill='%232f5d46'/%3E%3Crect x='9' y='18' width='20' height='8' rx='2' fill='%23c07a12'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="https://lucasbarbosarocha.github.io/" data-i18n="back">← Lucas B. C. Rocha</a>
+    <nav aria-label="Links">
+      <a href="https://github.com/LucasBarbosaRocha/SSP" data-i18n="code">Source code</a>
+      <a href="https://ieeexplore.ieee.org/document/8941997" data-i18n="paper">Paper</a>
+      <button class="lang-toggle" type="button" id="lang-toggle" lang="pt-BR" aria-label="Ver em português">PT</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow" data-i18n="eyebrow">Master's research · UFMS · interactive demo</p>
+      <h1 data-i18n="title">Finding the substrings that only one set has</h1>
+      <p class="lede" data-i18n="lede">Given a sequence <code>s</code> from set A, a set B of sequences and an integer <code>k</code>, find, for each position <code>i</code> of <code>s</code>, the shortest substring starting at <code>i</code> that differs in at least <code>k</code> positions (Hamming distance) from every substring of B of the same length. This page runs the exact algorithm from the thesis, ported from the C++ in <code>Exato/</code>, step by step.</p>
+    </section>
+
+    <section class="panel input" aria-labelledby="h-input">
+      <div class="panel-head">
+        <h2 id="h-input"><span class="num">1</span> <span data-i18n="h-input">Input</span></h2>
+        <label class="preset">
+          <span data-i18n="preset">Example</span>
+          <select id="preset"></select>
+        </label>
+      </div>
+      <div class="input-grid">
+        <label class="field reads">
+          <span data-i18n="f-b">Set B <small>(FASTA or one sequence per line)</small></span>
+          <textarea id="setb" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        </label>
+        <div class="field-col">
+          <label class="field">
+            <span data-i18n="f-s">Sequence <code>s</code> from set A</span>
+            <input id="seq" type="text" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field k">
+            <span data-i18n="f-k">Differences <code>k</code></span>
+            <input id="k" type="number" min="1" max="8" step="1">
+          </label>
+          <button id="run" class="button" type="button" data-i18n="run">Run</button>
+        </div>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="player" aria-label="Playback">
+      <div class="controls">
+        <button id="play" class="button" type="button" data-i18n="play">Play</button>
+        <button id="step" class="button ghost" type="button" data-i18n="step">Step</button>
+        <button id="skip" class="button ghost" type="button" data-i18n="skip">Skip stage</button>
+        <button id="restart" class="button ghost" type="button" data-i18n="restart">Restart</button>
+        <label class="speed">
+          <span data-i18n="speed">Speed</span>
+          <input id="speed" type="range" min="0" max="6" step="1" value="3">
+          <output id="speed-out">1×</output>
+        </label>
+      </div>
+      <ol class="stages" id="stages">
+        <li><span data-i18n="st-compare">Compare s with B</span></li>
+        <li><span data-i18n="st-check">Check lengths</span></li>
+        <li><span data-i18n="st-done">Result</span></li>
+      </ol>
+      <p class="caption" id="caption" aria-live="polite"></p>
+    </section>
+
+    <div class="stage-grid">
+      <section class="panel" aria-labelledby="h-cmp">
+        <div class="panel-head">
+          <h2 id="h-cmp"><span class="num">2</span> <span data-i18n="h-cmp">Diagonal walk</span></h2>
+          <p class="meta" id="cmp-meta"></p>
+        </div>
+        <div class="strip-wrap">
+          <div class="strip" id="strip" aria-hidden="true"></div>
+        </div>
+        <div class="walk-legend" aria-hidden="true">
+          <span><i class="sw sw-match"></i><span data-i18n="lg-match">same base</span></span>
+          <span><i class="sw sw-del"></i><span data-i18n="lg-mis">difference</span></span>
+          <span><i class="sw sw-out"></i><span data-i18n="lg-out">ran out before k differences</span></span>
+        </div>
+      </section>
+
+      <section class="panel terminal-panel" aria-labelledby="h-term">
+        <div class="panel-head">
+          <h2 id="h-term"><span class="num">3</span> <span data-i18n="h-term">Terminal</span></h2>
+        </div>
+        <pre class="terminal" id="terminal" aria-live="off"></pre>
+        <dl class="stats" id="stats"></dl>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="h-mx">
+      <div class="panel-head">
+        <h2 id="h-mx"><span class="num">4</span> <span data-i18n="h-mx">Walk lengths</span></h2>
+        <p class="meta" data-i18n="mx-meta">one column per position <code>i</code> of <code>s</code>, one row per position <code>j</code> of each sequence of B</p>
+      </div>
+      <div class="ml-legend" aria-hidden="true">
+        <span class="lg-scale"><span data-i18n="lg-len">walk length</span> <i class="ramp"></i></span>
+        <span><i class="sw sw-out"></i><span data-i18n="lg-out2">ran out: needs a longer window</span></span>
+        <span><i class="sw sw-max"></i><span data-i18n="lg-max">largest in the column so far</span></span>
+      </div>
+      <div class="ml-wrap" id="mx-wrap">
+        <svg id="mx" class="mx" role="img" aria-labelledby="h-mx"></svg>
+      </div>
+      <details class="explain">
+        <summary data-i18n="how-sum">Why the largest walk is the answer</summary>
+        <div data-i18n="how-body">
+          <p>Put <code>s[i]</code> under <code>t[j]</code> and walk forward until <code>k</code> differences show up. If that happens after <code>L</code> bases, every window of <code>s</code> starting at <code>i</code> with length at least <code>L</code> has <code>k</code> or more differences from the window of <code>t</code> starting at <code>j</code>, and any shorter window has fewer.</p>
+          <p>A window starting at <code>i</code> is specific only if it beats <em>every</em> start <code>j</code> of every sequence of B, so its minimum length is the <b>largest</b> <code>L</code> in the column. When a walk reaches the end of <code>s</code> or <code>t</code> first, the window must be longer than what fits; at the end, lengths that do not fit in <code>s</code> or in <code>t</code> become <code>-1</code>.</p>
+          <p>This is the cubic version (<code>khammingDiference1</code>). The quadratic version (<code>khammingDiference2</code>, based on Maass's algorithm) gives the same vector <code>r</code> by reusing longest common extensions along each diagonal.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel result" aria-labelledby="h-res">
+      <div class="panel-head">
+        <h2 id="h-res"><span class="num">5</span> <span data-i18n="h-res">Vector r and specific substrings</span></h2>
+      </div>
+      <div class="ml-wrap">
+        <svg id="bars" class="bars" role="img" aria-labelledby="h-res"></svg>
+      </div>
+      <ul class="subs" id="subs"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p data-i18n="foot">From the master's thesis on the Specific Substring Problem, Lucas Barbosa Carinhanha Rocha, UFMS/FACOM, 2020, advised by Francisco Eloi Soares de Araujo and co-advised by Said Sadique Adi, with Marco Aurelio Stefanes. This page only runs in your browser; the reference implementation is the C++ code in the repository.</p>
+  </footer>
+
+  <script src="ssp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
