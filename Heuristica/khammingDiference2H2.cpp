@@ -105,8 +105,8 @@ int main(int argc, char** argv)
     ifstream beta(argv[2], std::ifstream::in);
     k = atoi(argv[3]);
     err = new int[maxTamU];
-    u = new char[maxTamU];
-    v = new char[maxTamV];
+    u = new char[maxTamU + 1];
+    v = new char[maxTamV + 1];
     /* Fim */
 
     time_t inicio, fim;
@@ -193,7 +193,7 @@ void SSP_Heuristico(char *u, int tamU, char *v, int tamV, int k, int *err)
     int posV, posU, h, j = 0, qtdErr, i, tamCand, dado, dadoAnterior, dadoMaior, dadoBase;
     int pula = tamU * 0.25;
     int tamanhoVetor = tamU/pula;
-    int posicoesPlanoCartesiano[tamanhoVetor][2], pos = 0, valorInteiro;
+    int posicoesPlanoCartesiano[tamanhoVetor + 1][2], pos = 0, valorInteiro;
     double valorReta, valor, dif;
 
     /* Executando o SSP para duas sequencias em algumas posições. */
@@ -332,7 +332,7 @@ void formataTempo(int tempo)
 
 void executaTodos(string nomeSaida, int maxTamU, int maxTamV, int k, int qtdSequenciaAlpha, int qtdSequenciaBeta, char** argv)
 {
-    char *u = new char[maxTamU], *v = new char[maxTamV];
+    char *u = new char[maxTamU + 1], *v = new char[maxTamV + 1];
     int *err = new int[maxTamU], nSequenceAlpha = 1, nSequenceBeta = 1, tamU, tamV, i, tamanhoVetor;
     string aux = "", linha, nomeAlpha, nomeBeta;
     fstream out;
@@ -367,7 +367,7 @@ void executaTodos(string nomeSaida, int maxTamU, int maxTamV, int k, int qtdSequ
         /* Variáveis para ssp uma posição */    
         int pula = (int) tamU / (log(tamU) / log(2));
         tamanhoVetor = tamU/pula;
-        int posicoesPlanoCartesiano[tamanhoVetor][2], pos = 0, valorInteiro;
+        int posicoesPlanoCartesiano[tamanhoVetor + 1][2], pos = 0, valorInteiro;
 
         while (!beta.eof() && nSequenceBeta <= qtdSequenciaBeta)
         {
