@@ -31,6 +31,15 @@ int main(int argc, char **argv)
     rc = MPI_Comm_size(MPI_COMM_WORLD, &size);
     rc = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     tag = 7;
+
+    if (argc != 4 || size < 2)
+    {
+        if (rank == 0)
+            cout << "Use: mpirun -np P ./khammingDiference2H2-P conjuntoA conjuntoB k (P >= 2)" << endl;
+        MPI_Finalize();
+        return 1;
+    }
+
     double t1, t2; // Variveis para tempo
 
     /* Cada processo (node) alocará 1GB de vetor */
@@ -45,7 +54,8 @@ int main(int argc, char **argv)
     cout << "Lendo os arquivos de entrada em busca do tamanho da maior sequência." << endl;
     contaQuantidadeSequencias(argv[1], atributosAlpha);
     contaQuantidadeSequencias(argv[2], atributosBeta);
-    int qtdSequenciasAlpha = atributosAlpha[0], maxTamU = atributosAlpha[1];
+    /* Cada sequência ocupa duas linhas: rótulo e sequência. */
+    int qtdSequenciasAlpha = atributosAlpha[0] / 2, maxTamU = atributosAlpha[1];
     int qtdSequenciaBeta = atributosBeta[0], maxTamV = atributosBeta[1];
     cout << "Leitura terminada!" << endl;
     err = new int[maxTamU];
@@ -71,7 +81,8 @@ int main(int argc, char **argv)
         // Abrindo o arquivo A'
         ifstream arquivoA(argv[1], std::ifstream::in);
         cout << "Divisao " << qtdSequenciasAlpha << " " << size << endl;
-        int divisao = qtdSequenciasAlpha / (size - 1); // Master 0 e mais size - 1 escravos
+        int divisao = (qtdSequenciasAlpha + size - 2) / (size - 1); // Master 0 e mais size - 1 escravos, arredondando para cima
+        int *tamanhos = new int[size]; // Quantidade de valores que cada escravo devolve
         int controleA = 0, numArquivo = 1;
 
         /* Aqui controla a qtd. do arquivo A */
@@ -80,16 +91,18 @@ int main(int argc, char **argv)
             aux = "";
             for (int i = 1; i < size; ++i)
             {
-                for (int j = 0; j < divisao; j++){ // A'
+                for (int j = 0; j < divisao && controleA < qtdSequenciasAlpha; j++){ // A'
                     string line;
-                    getline(arquivoA, line);
+                    getline(arquivoA, line); // Rótulo
+                    getline(arquivoA, line); // Sequência
                     aux += line + "#";
                     controleA++; // Controla as sequencias no arquivo A
                 }   
 
                 strcpy(subVetorA, aux.c_str());
                 maior = aux.size();
-                rc = MPI_Send(&maior, 1, MPI_LONG, i, tag, MPI_COMM_WORLD);
+                tamanhos[i] = maior;
+                rc = MPI_Send(&maior, 1, MPI_INT, i, tag, MPI_COMM_WORLD);
                 rc = MPI_Send(subVetorA, SIZE, MPI_CHAR, i, tag, MPI_COMM_WORLD);
                 aux = "";
             }
@@ -108,7 +121,7 @@ int main(int argc, char **argv)
     
                 rc = MPI_Recv(errAux, SIZE, MPI_INT, i, tag, MPI_COMM_WORLD, &status);
                 //cout << "MESTRE " << maior << endl;
-                 for (int j = 0; j < maior; j++)
+                 for (int j = 0; j < tamanhos[i]; j++)
                 {
                     if (errAux[j] != -2)
                         saida<< errAux[j] <<" ";
@@ -142,7 +155,7 @@ int main(int argc, char **argv)
         continuaA = 0;
         do
         {
-            rc = MPI_Recv(&maior, 1, MPI_LONG, 0, tag, MPI_COMM_WORLD, &status); 
+            rc = MPI_Recv(&maior, 1, MPI_INT, 0, tag, MPI_COMM_WORLD, &status); 
             rc = MPI_Recv(subVetorA, SIZE, MPI_CHAR, 0, tag, MPI_COMM_WORLD, &status);
             //cout << "Escravo recebi " << subVetorA << endl;
             //cout << "Escravo " << rank << "envia " << maior << endl;            
@@ -150,10 +163,8 @@ int main(int argc, char **argv)
             
             for (int i = 0; i < maior; i++)
             {
-                if (i == 0) {
-                    for (int j = 0; j < maxTamU; j++)
-                        err[j] = -1;
-                }  
+                for (int j = 0; j < maxTamU; j++)
+                    err[j] = k;
                 
                 string sequenciaAux = "";
                 tamU = 0;
@@ -168,14 +179,13 @@ int main(int argc, char **argv)
                 // Variáveis para ssp uma posição   
                 int pula = (int) tamU / (log(tamU) / log(2));
                 int tamanhoVetor = tamU/pula;
-                int posicoesPlanoCartesiano[tamanhoVetor][2]; // Lembrar de arrumar 
+                int posicoesPlanoCartesiano[tamanhoVetor + 1][2]; // Lembrar de arrumar 
                 string linha;
                 
                 // Passo 2 - processando uma sequência de A
                 //com todas as sequênciasd e B 
-                while (!beta.eof())
+                while (getline(beta, linha) && getline(beta, linha)) // Rótulo e sequência
                 {
-                    getline(beta, linha);
                     tamV = linha.length();
                     strcpy(v, linha.c_str());
 
@@ -220,6 +230,7 @@ int main(int argc, char **argv)
         } while(continuaA == 1);
 
     }
+    MPI_Finalize();
     return 0;
 }
 
