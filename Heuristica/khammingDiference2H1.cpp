@@ -126,8 +126,8 @@ int main(int argc, char** argv)
     ifstream beta(argv[2], std::ifstream::in);
     k = atoi(argv[3]);
     err = new int[maxTamU];
-    u = new char[maxTamU];
-    v = new char[maxTamV];
+    u = new char[maxTamU + 1];
+    v = new char[maxTamV + 1];
     /* Fim */
 
     time_t inicio, fim;
@@ -190,7 +190,7 @@ void insereDadosTabelaProbabilidades(double tabelaProbabilidades[][2], int maxTa
         qtd++;
         tabelaProbabilidades[i][0] = probabilidadeComPelosK(maxTamU, i, k);
         prob = tabelaProbabilidades[i][0];
-        if (i == 1)
+        if (i <= 1)
             tabelaProbabilidades[i][1] = tabelaProbabilidades[i][0];
         else
         {
@@ -287,7 +287,7 @@ void SSP_Heuristico(char *u, int tamU, char *v, int tamV, int k, int *err, doubl
     int posVoltaEsperanca = (int) tamU * 0.25, pos = 0;
     int pula = (int) tamU / (log(tamU) / log(2));    
     int tamanhoVetor = tamU / pula;
-    int posicoes[tamanhoVetor][2];
+    int posicoes[tamanhoVetor + 1][2];
     j = 0;
 
     /* Executando o SSP para duas sequencias em algumas posições. */
@@ -433,7 +433,7 @@ void formataTempo(int tempo)
 void calculaEsperancaVarianca(double tabelaProbabilidades[][2], int maxTamU, int *esperanca, int *variancia)
 {
     int i;
-    double auxEsperanca = 0, auxVariancia;
+    double auxEsperanca = 0, auxVariancia = 0;
     /* Calculando a esperanca. */
     for(i = 0; i < maxTamU; i++)
     {
@@ -450,7 +450,7 @@ void calculaEsperancaVarianca(double tabelaProbabilidades[][2], int maxTamU, int
 
 void executaTodos(string nomeSaida, int maxTamU, int maxTamV, int k, int qtdSequenciaAlpha, int qtdSequenciasBeta, char** argv, double tabelaProbabilidades[][2], int esperanca, int variancia)
 {
-    char *u = new char[maxTamU], *v = new char[maxTamV];
+    char *u = new char[maxTamU + 1], *v = new char[maxTamV + 1];
     int *err = new int[maxTamU], nSequenceAlpha = 1, nSequenceBeta = 1, tamU, tamV, i, quantidade;
     string aux = "", linha, nomeAlpha, nomeBeta;
     fstream out;
@@ -500,7 +500,7 @@ void executaTodos(string nomeSaida, int maxTamU, int maxTamV, int k, int qtdSequ
         /* Variáveis para o SSP uma posição */
         int pula = (int) tamU / (log(tamU) / log(2));    
         int tamanhoVetor = tamU / pula;
-        int posicoes[tamanhoVetor][2];
+        int posicoes[tamanhoVetor + 1][2];
 
         while (!beta.eof() && nSequenceBeta <= qtdSequenciasBeta)
         {
@@ -513,7 +513,7 @@ void executaTodos(string nomeSaida, int maxTamU, int maxTamV, int k, int qtdSequ
             strcpy(v, linha.c_str());
 
             SSP_P(u, tamU, v, tamV, k, err, posicoes);
-            nSequenceBeta++;
+            nSequenceBeta+=2;
         }
 
         /* Heuristica */
@@ -542,7 +542,7 @@ void executaTodos(string nomeSaida, int maxTamU, int maxTamV, int k, int qtdSequ
         /* Fim escrita. */
 
         beta.close();
-        nSequenceAlpha++;
+        nSequenceAlpha+=2;
     }
     alpha.close();
     out.close();
